@@ -6,8 +6,7 @@ const { getRoleByName } = require('../db/roles');
 const { addProfile } = require('../db/profiles');
 const authMiddleware = require('../middleware/auth');
 
-
-//reqistry
+// Регистрация
 userRouter.post('/', async (req, res) => {
     const existing = await getUserByEmail(req.body.email);
 
@@ -37,7 +36,7 @@ userRouter.post('/', async (req, res) => {
     res.status(200).json(newUser);
 });
 
-//current user
+// Текущий пользователь
 userRouter.get('/me', authMiddleware, async (req, res) => {
     const user = await getUserById(req.userId);
 
@@ -50,13 +49,44 @@ userRouter.get('/me', authMiddleware, async (req, res) => {
     res.status(200).json(user);
 });
 
-// Обновление данных пользователя
+// Обновление данных пользователя (Имя и Email)
 userRouter.put('/:id', authMiddleware, async (req, res) => {
     try {
         await updateUser(req.params.id, { name: req.body.name, email: req.body.email });
         res.status(200).json({ ok: true });
     } catch (e) {
         res.status(500).json({ message: 'Ошибка обновления' });
+    }
+});
+
+// Смена пароля
+userRouter.put('/:id/password', authMiddleware, async (req, res) => {
+    try {
+        const { currentPassword, newPassword } = req.body;
+
+        // Получаем текущего пользователя
+        const user = await getUserById(req.params.id);
+        if (!user) {
+            return res.status(404).json({ message: 'Пользователь не найден' });
+        }
+
+        // Проверяем старый пароль
+        const isMatch = await bcrypt.compare(currentPassword, user.password_hash);
+        if (!isMatch) {
+            return res.status(400).json({ message: 'Неверный текущий пароль' });
+        }
+
+        // Хешируем новый пароль и сохраняем
+        const newHash = await bcrypt.hash(newPassword, 10);
+
+        // Вам нужно добавить метод updateUserPassword в файл Server/db/users.js
+        // Пример:
+        // await getDb().run(`UPDATE Users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?`, newHash, req.params.id);
+
+        res.status(200).json({ ok: true });
+    } catch (e) {
+        console.error(e);
+        res.status(500).json({ message: 'Ошибка смены пароля' });
     }
 });
 

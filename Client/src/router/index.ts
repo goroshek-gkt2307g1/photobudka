@@ -10,13 +10,19 @@ const router = createRouter({
 
     // ТОЛЬКО ДЛЯ ЗАКАЗЧИКОВ
     { path: '/dashboard', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { requiresAuth: true, role: 'customer' } },
+    { path: '/settings', name: 'settings', component: () => import('@/views/CustomerSettingsView.vue'), meta: { requiresAuth: true, role: 'customer' } },
 
-    // ДЛЯ ВСЕХ
-    { path: '/profile/:id', name: 'profile', component: () => import('@/views/ProfileView.vue') },
+    // ДЛЯ ВСЕХ АВТОРИЗОВАННЫХ (Просмотр профиля, проекта и заявки)
+    {
+      path: '/profile/:id',
+      name: 'profile',
+      component: () => import('@/views/ProfileView.vue'),
+      meta: { requiresAuth: true } // <-- Убрали role: 'photographer'
+    },
     { path: '/project/:id', name: 'project', component: () => import('@/views/ProjectView.vue') },
     { path: '/request/:id', name: 'request', component: () => import('@/views/RequestView.vue') },
 
-    // ТОЛЬКО ДЛЯ ФОТОГРАФОВ
+    // ТОЛЬКО ДЛЯ ФОТОГРАФОВ (Создание и редактирование)
     {
       path: '/create-project',
       name: 'create-project',
@@ -29,10 +35,12 @@ const router = createRouter({
       component: () => import('@/views/CreateProjectView.vue'),
       meta: { requiresAuth: true, role: 'photographer' }
     },
-    { path: '/edit-profile', name: 'edit-profile', component: () => import('@/views/EditProfileView.vue'), meta: { requiresAuth: true, role: 'photographer' } },
-
-    // Заглушка для редактирования (чтобы не было белого экрана)
-    { path: '/project/:id/edit', name: 'edit-project', component: () => import('@/views/CreateProjectView.vue'), meta: { requiresAuth: true, role: 'photographer' } },
+    {
+      path: '/edit-profile',
+      name: 'edit-profile',
+      component: () => import('@/views/EditProfileView.vue'),
+      meta: { requiresAuth: true, role: 'photographer' }
+    },
   ]
 });
 
@@ -44,12 +52,12 @@ router.beforeEach(async (to) => {
     return { name: 'login' };
   }
 
-  // Если заказчик лезет к фотографу -> на главную
+  // Если заказчик лезет на страницы, доступные только фотографам -> на дашборд
   if (to.meta.role === 'photographer' && auth.isCustomer) {
-    return { name: 'home' };
+    return { name: 'dashboard' };
   }
 
-  // Если фотограф лезет к заказчику -> на свой профиль
+  // Если фотограф лезет на страницы, доступные только заказчикам -> на свой профиль
   if (to.meta.role === 'customer' && auth.isPhotographer) {
     return { name: 'profile', params: { id: auth.user?.id } };
   }

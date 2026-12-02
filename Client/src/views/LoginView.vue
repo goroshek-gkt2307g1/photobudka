@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { isValidEmail, isNotEmpty } from '@/utils/validators';
 
 const auth = useAuthStore();
 const router = useRouter();
@@ -9,9 +10,32 @@ const router = useRouter();
 const email = ref('');
 const password = ref('');
 const errorMsg = ref('');
+const touched = ref({ email: false, password: false });
+
+const emailError = computed(() => {
+  if (!touched.value.email) return '';
+  if (!isNotEmpty(email.value)) return 'Email обязателен';
+  if (!isValidEmail(email.value)) return 'Введите корректный email';
+  return '';
+});
+
+const passwordError = computed(() => {
+  if (!touched.value.password) return '';
+  if (!isNotEmpty(password.value)) return 'Пароль обязателен';
+  return '';
+});
+
+const isFormValid = computed(() => {
+  return isNotEmpty(email.value) && isValidEmail(email.value) && isNotEmpty(password.value);
+});
 
 const handleLogin = async () => {
+  touched.value.email = true;
+  touched.value.password = true;
   errorMsg.value = '';
+
+  if (!isFormValid.value) return;
+
   try {
     await auth.login(email.value, password.value);
     router.push('/dashboard');
@@ -25,37 +49,43 @@ const handleLogin = async () => {
   <div class="auth-wrapper">
     <div class="auth-card">
       <h1 class="auth-title">Вход в систему</h1>
-      
-      <form @submit.prevent="handleLogin" class="auth-form">
+
+      <form @submit.prevent="handleLogin" class="auth-form" novalidate>
         <div class="form-group">
           <label class="form-label" for="email">Email</label>
-          <input 
-            id="email" 
-            v-model="email" 
-            type="email" 
-            class="vb-input" 
-            placeholder="you@example.com" 
-            required
+          <input
+            id="email"
+            v-model="email"
+            type="email"
+            class="vb-input"
+            :class="{ 'input-error': emailError }"
+            placeholder="you@example.com"
+            @blur="touched.email = true"
           />
+          <span v-if="emailError" class="field-error">{{ emailError }}</span>
         </div>
-        
+
         <div class="form-group">
           <label class="form-label" for="password">Пароль</label>
-          <input 
-            id="password" 
-            v-model="password" 
-            type="password" 
-            class="vb-input" 
-            placeholder="••••••••" 
-            required
+          <input
+            id="password"
+            v-model="password"
+            type="password"
+            class="vb-input"
+            :class="{ 'input-error': passwordError }"
+            placeholder="••••••••"
+            @blur="touched.password = true"
           />
+          <span v-if="passwordError" class="field-error">{{ passwordError }}</span>
         </div>
 
         <div v-if="errorMsg" class="error-box">{{ errorMsg }}</div>
 
-        <button type="submit" class="t-btnflex submit-btn">Войти</button>
+        <button type="submit" class="t-btnflex submit-btn" :disabled="!isFormValid">
+          Войти
+        </button>
       </form>
-      
+
       <p class="auth-switch">
         Нет аккаунта? <RouterLink to="/register" class="switch-link">Зарегистрироваться</RouterLink>
       </p>
@@ -100,9 +130,25 @@ const handleLogin = async () => {
   font-weight: 600;
 }
 
+.input-error {
+  border-color: #e53935 !important;
+}
+
+.field-error {
+  display: block;
+  margin-top: 5px;
+  font-size: 13px;
+  color: #c1121f;
+}
+
 .submit-btn {
   width: 100%;
   margin-top: 8px;
+}
+
+.submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .error-box {

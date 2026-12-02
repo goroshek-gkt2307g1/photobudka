@@ -8,7 +8,7 @@ const {
     getProjectsByProfile,
     getPublicProjects,
     updateProject,
-    deleteProject
+    deleteProject, getRequestsByCustomer
 } = require('../db/projects');
 const authMiddleware = require('../middleware/auth');
 

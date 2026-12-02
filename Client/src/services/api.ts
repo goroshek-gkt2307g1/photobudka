@@ -71,6 +71,15 @@ export const API = {
                 body: JSON.stringify(data)
             });
             await errorHandler(response);
+        },
+        updatePassword: async (id: number, data: { currentPassword: string; newPassword: string }) => {
+            const response = await fetch(`${BASE_URL}/users/${id}/password`, {
+                method: 'PUT',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            await errorHandler(response);
         }
     },
 
@@ -79,6 +88,11 @@ export const API = {
 
         getAll: async () => {
             const response = await fetch(`${BASE_URL}/profiles`);
+            await errorHandler(response);
+            return await response.json();
+        },
+        getCatalog: async () => {
+            const response = await fetch(`${BASE_URL}/profiles/catalog`);
             await errorHandler(response);
             return await response.json();
         },

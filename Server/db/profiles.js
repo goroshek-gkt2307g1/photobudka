@@ -44,4 +44,25 @@ module.exports = {
     deleteProfile: async (id) => {
         await getDb().run(`DELETE FROM ${TABLE_NAME} WHERE id = ?`, id);
     },
+    getActivePhotographers: async () => {
+        return await getDb().all(`
+            SELECT 
+                p.id, 
+                p.user_id_FK, 
+                p.city, 
+                p.genres, 
+                p.price_hour, 
+                p.avatar_url,
+                u.name AS photographer_name
+            FROM Profiles p
+            JOIN Users u ON p.user_id_FK = u.id
+            WHERE p.id IN (
+                -- Подзапрос: находим ID профилей, у которых есть хотя бы одно фото в публичном проекте
+                SELECT DISTINCT pr.profile_id_FK
+                FROM Projects pr
+                JOIN Photos ph ON pr.id = ph.project_id_FK
+                WHERE pr.is_private = 0
+            )
+        `);
+    }
 };

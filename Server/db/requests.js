@@ -13,10 +13,13 @@ module.exports = {
         );
         return { id: result.lastID };
     },
+
     getRequests: async () => await getDb().all(`SELECT * FROM ${TABLE_NAME}`),
     getRequestById: async (id) => await getDb().get(
         `SELECT * FROM ${TABLE_NAME} WHERE id = ?`, id
     ),
+
+    // Входящие заявки для фотографа (с именем заказчика)
     getRequestsByPhotographer: async (photographerId) => await getDb().all(
         `SELECT r.*, u.name AS customer_name 
          FROM Requests r 
@@ -25,10 +28,18 @@ module.exports = {
          ORDER BY r.created_at DESC`,
         photographerId
     ),
+
+    // ИСХОДЯЩИЕ ЗАЯВКИ ДЛЯ ЗАКАЗЧИКА (с именем фотографа)
     getRequestsByCustomer: async (customerId) => await getDb().all(
-        `SELECT * FROM ${TABLE_NAME} WHERE customer_id_FK = ? ORDER BY created_at DESC`,
+        `SELECT r.*, u.name AS photographer_name 
+        FROM Requests r 
+        JOIN Profiles p ON r.photographer_id_FK = p.id 
+        JOIN Users u ON p.user_id_FK = u.id 
+        WHERE r.customer_id_FK = ? 
+        ORDER BY r.created_at DESC`,
         customerId
     ),
+
     updateRequestStatus: async (id, status) => {
         await getDb().run(
             `UPDATE ${TABLE_NAME} SET status = ? WHERE id = ?`, status, id

@@ -1,20 +1,40 @@
 const express = require('express');
 const profileRouter = express.Router();
-const {
-    addProfile, getProfileByID,
-    getProfileByUserId, updateProfile,
-    deleteProfile, searchProfiles, getProfiles
-} = require('../db/profiles');
-const authMiddleware = require('../middleware/auth')
 
-//list profile
+// 1. ИМПОРТЫ
+const {
+    addProfile,
+    getProfileByID, // (возможно, тут опечатка в регистре, но оставим как у вас)
+    getProfileByUserId,
+    updateProfile,
+    deleteProfile,
+    searchProfiles,
+    getProfiles,
+    getProfileById,
+    getActivePhotographers
+} = require('../db/profiles');
+
+const authMiddleware = require('../middleware/auth');
+
+// 2. ВАЖНО: КАТАЛОГ ДОЛЖЕН БЫТЬ ВЫШЕ, ЧЕМ '/:id'
+profileRouter.get('/catalog', async (req, res) => {
+    try {
+        const profiles = await getActivePhotographers();
+        res.status(200).json(profiles);
+    } catch (e) {
+        console.error(e);
+        res.status(500).json({ message: 'Ошибка загрузки каталога' });
+    }
+});
+
+// Список профилей (с фильтрами)
 profileRouter.get('/', async (req, res) => {
     const { city, genre, maxPrice } = req.query;
     const profiles = await searchProfiles(city, genre, maxPrice);
     res.status(200).json(profiles);
 });
 
-//profile by id
+// Профиль по ID (ТЕПЕРЬ ОН ПОСЛЕ КАТАЛОГА)
 profileRouter.get('/:id', async (req, res) => {
     const profile = await getProfileById(req.params.id);
 
@@ -27,7 +47,7 @@ profileRouter.get('/:id', async (req, res) => {
     res.status(200).json(profile);
 });
 
-//create profile
+// Создание профиля
 profileRouter.post('/', authMiddleware, async (req, res) => {
     const existing = await getProfileByUserId(req.userId);
 
@@ -49,13 +69,13 @@ profileRouter.post('/', authMiddleware, async (req, res) => {
     res.status(200).json(profile);
 });
 
-//upd profile
+// Обновление профиля
 profileRouter.put('/:id', authMiddleware, async (req, res) => {
     await updateProfile(req.params.id, req.body);
     res.status(200).json({ ok: true });
 });
 
-//delete profile
+// Удаление профиля
 profileRouter.delete('/:id', authMiddleware, async (req, res) => {
     await deleteProfile(req.params.id);
     res.status(200).json({ ok: true });
